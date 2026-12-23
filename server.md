@@ -55,7 +55,139 @@ Follow the instructions below to deploy a **Next.js app** with a **local Postgre
   - `GRANT ALL PRIVILEGES ON DATABASE <database_name> TO <username>;`
   - `\c <database_name> postgres`
   - `GRANT ALL PRIVILEGES ON SCHEMA public TO <username>;`
+  - `GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO <username>;`
+  - `GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO <username>;`
+  - ` ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public`
+  - `GRANT ALL PRIVILEGES ON TABLES TO <username>;`
+
+  - `ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public`
+  - `GRANT ALL PRIVILEGES ON SEQUENCES TO <username>;`
+  - `GRANT CREATE ON SCHEMA public TO <username>;`
+  
+
+
 34. Exit PostgreSQL: `\q`
+34. install postgis:
+    - sudo apt update
+    - sudo apt install postgresql-16-postgis-3 -y
+    - sudo -u postgres psql
+    - \c plazorah
+    - CREATE EXTENSION postgis;
+
+# Install PM2
+sudo npm install -g pm2
+
+# Build your backend
+npm run build
+
+# Start your backend with PM2
+pm2 start dist/src/index.js --name plazorah -i 4
+# if its already running single instatnce before delete first then start
+pm2 delete plazorah                                                                     
+
+# if its already running multiple instance  before delete first then start
+pm2 scale plazorah 7
+
+# Check status
+pm2 status
+
+# View logs
+pm2 logs plazorah
+
+# Restart backend
+pm2 restart plazorah
+
+# Clear logs
+pm2 flush
+
+# Configure startup after reboot
+pm2 startup
+
+# Save running processes
+pm2 save
+
+# Stop your backend
+pm2 stop plazorah
+
+# Remove backend from PM2
+pm2 delete plazorah
+
+# Monitor CPU and memory
+pm2 monit
+
+# View process details
+pm2 show plazorah
+
+# to restart plazorah backend
+npm run build
+pm2 restart plazorah
+
+# logs the error
+pm2 logs plazorah --err --lines 100
+
+# To point your Plazorah domain (plazorah.com) to your VPS
+![alt text](image.png)
+![alt text](image-1.png)
+
+# Installing nginx 
+sudo apt update
+sudo apt install nginx -y
+sudo systemctl enable nginx
+sudo systemctl start nginx
+
+# Connect your domain to nginx
+sudo vim /etc/nginx/sites-available/plazorah
+paste this in there
+```server {
+    listen 80;
+    server_name api.plazorah.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3002;
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Socket.IO / WebSocket
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        # Connection timeouts
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600s;
+    }
+}
+
+```
+sudo ln -s /etc/nginx/sites-available/plazorah /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+# enable https for api.plazorah.com . install certbot
+sudo apt update
+sudo apt install certbot python3-certbot-nginx -y
+sudo certbot --nginx -d api.plazorah.com
+
+# Test automatic renewal of SSL certificate
+sudo systemctl status certbot.timer
+sudo certbot renew --dry-run
+
+
+
+
+
+
+
+
+
+
+
+
 35. Create an apps folder: `mkdir apps`
 36. Navigate to /apps: `cd apps/` (Use `cd ..` to go back)
 37. Git clone the sample repo (or use your own): `git clone https://github.com/codinginflow/next-self-hosting`
