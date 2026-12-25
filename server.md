@@ -179,70 +179,15 @@ sudo certbot renew --dry-run
 
 
 
+# Installing redis
+sudo apt update
+sudo apt upgrade -y
+sudo apt install redis-server -y
+sudo systemctl enable redis-server
+sudo systemctl start redis-server
 
 
 
 
 
-
-
-
-
-35. Create an apps folder: `mkdir apps`
-36. Navigate to /apps: `cd apps/` (Use `cd ..` to go back)
-37. Git clone the sample repo (or use your own): `git clone https://github.com/codinginflow/next-self-hosting`
-38. Open the project folder: `cd next-self-hosting/`
-39. Create a .env file: `sudo nano .env` and add the following:
-```
-NEXT_PUBLIC_APP_TITLE="Self-Hosting Next.js Tutorial"
-DATABASE_URL="postgresql://<username>:<password>@localhost:5432/<database_name>?schema=public"
-```
-40. Install NPM packages: `npm install`
-41. Install Nginx: `sudo apt install nginx`
-42. Create an Nginx configuration file: `sudo nano /etc/nginx/sites-available/nextjs.conf` and insert the following (Don't forget to insert your server IP):
-```
-server {
- listen 80;
- server_name <your-server-ip>;
-
- location / {
-  proxy_pass http://localhost:3000;
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection 'upgrade';
-  proxy_set_header Host $host;
-  proxy_cache_bypass $http_upgrade;
-  
-  # Disable buffering to allow streaming responses
-  proxy_buffering off;
-  proxy_set_header X-Accel-Buffering no;
- }
-}
-```
-43. Link your new configuration file: `sudo ln -s /etc/nginx/sites-available/nextjs.conf /etc/nginx/sites-enabled/`
-44. Remove the default configuration: `sudo rm /etc/nginx/sites-enabled/default`
-45. Check if your Nginx config is valid: `sudo nginx -t`
-46. Restart Nginx: `sudo service nginx restart`
-47. Push the database schema (This depends on your ORM/DB library): `npx prisma db push`
-48. Build and run the project: `npm run build`, `npm start`
-49. Now you can open your website at `http://<your-server-ip>` but the process will stop when you close the terminal.
-50. Install [PM2](https://pm2.keymetrics.io/): `sudo npm install -g pm2`
-51. Run your Next.js app via PM2: `pm2 start npm --name "nextjs" -- start`
-52. Useful PM2 commands:
-  - Check status: `pm2 status`
-  - Show logs: `pm2 logs` (Close with `Ctrl + C`)
-  - Clear logs: `pm2 flush`
-  - Restart Next.js app (to apply changes): `pm2 restart nextjs`
-53. Show the PM2 startup script: `pm2 startup`. Copy and execute the printed command.
-54. Now, even if you reboot your server, PM2 should restart your Next.js app automatically: `sudo reboot`
-55. Buy a domain, for example at [Namecheap](https://namecheap.pxf.io/c/3559246/1632743/5618)
-56. Go to your Hostinger dashboard -> `DNS Manager` -> `Add Domain` and follow the instructions
-57. Update the server name in your Nginx config: `sudo nano /etc/nginx/sites-available/nextjs.conf`:
-  - `server_name your-domain.com www.your-domain.com;`
-58. Restart Nginx: `sudo service nginx restart`
-59. Install [Certbot](https://certbot.eff.org/): `sudo snap install --classic certbot`
-60. Prepare Certbot command: `sudo ln -s /snap/bin/certbot /usr/bin/certbot`
-61. Install SSL certificates: `sudo certbot --nginx`
-62. Test automatic rewenal: `sudo certbot renew --dry-run`
-  
 After the DNS changes are applied (this can take up to 48h), your Next.js website will be reachable under your domain name with an active SSL certificate. Subscribe to [Coding in Flow](https://www.youtube.com/c/codinginflow?sub_confirmation=1) for more Next.js and web dev tutorials!
