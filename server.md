@@ -1,3 +1,5 @@
+<!-- this is running on ubuntu 24.04 -->
+
 2. Log into your server as root: `ssh root@<your-server-ip>`
 3. Update Linux packages: `apt update && apt upgrade -y`
 4. Create a new user: `adduser <username>`
