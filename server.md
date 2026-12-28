@@ -1,10 +1,3 @@
-# Self-Hosting Next.js Tutorial
-
-Follow the instructions below to deploy a **Next.js app** with a **local PostgreSQL database** to a VPS, **secure** it, and connect it to a **custom domain** with **free SSL**. Watch the accompanying tutorial on YouTube: https://www.youtube.com/watch?v=2T_Dx7YgBFw
-
-## Instructions & commands:
-
-1. Get your VPS server on [Hostinger](https://hostinger.com/codinginflow) (Use code `CODINGINFLOW` for 10% off). Install Ubuntu 24 as the OS and set a root password.
 2. Log into your server as root: `ssh root@<your-server-ip>`
 3. Update Linux packages: `apt update && apt upgrade -y`
 4. Create a new user: `adduser <username>`
@@ -73,6 +66,100 @@ Follow the instructions below to deploy a **Next.js app** with a **local Postgre
     - sudo -u postgres psql
     - \c plazorah
     - CREATE EXTENSION postgis;
+
+# Backing up your postgresql using pgbackrest and s3 bucket
+sudo apt update
+sudo apt install pgbackrest -y
+pgbackrest version
+
+sudo vim /etc/pgbackrest.conf
+```js
+# instert this inside the  /etc/pgbackrest.conf
+[plazorah]
+pg1-path=/var/lib/postgresql/16/main
+
+[global]
+
+# S3 repository configuration
+repo1-type=s3
+repo1-s3-bucket=plazorah-postgres-backups
+repo1-s3-region=eu-west-1
+repo1-s3-endpoint=s3.eu-west-1.amazonaws.com
+repo1-path=/plazorah
+
+# S3 credentials
+repo1-s3-key=YOUR_AWS_ACCESS_KEY
+repo1-s3-key-secret=YOUR_AWS_SECRET_KEY
+
+# Backup retention
+repo1-retention-full=4
+
+# S3 performance
+repo1-bundle=y
+
+# Compression
+compress-type=zst
+
+# Backup performance
+start-fast=y
+```
+sudo vim /etc/postgresql/16/main/postgresql.conf
+
+```js
+# modify this where where necessary
+archive_mode = on
+
+archive_command = 'pgbackrest --stanza=plazorah archive-push %p'
+```
+sudo systemctl restart postgresql
+sudo -u postgres psql -c "SHOW archive_mode;"
+
+sudo -u postgres pgbackrest \
+  --stanza=plazorah \
+  stanza-create                 ----------- this is used to ensure the system is set for backup with s3
+
+sudo -u postgres pgbackrest \
+  --stanza=plazorah \
+  check                            ----------- this is used to check the system is set for backup with s3
+
+sudo -u postgres pgbackrest \
+  --stanza=plazorah \
+  --type=full \
+  backup                          ---------- this is used for  full backup backup
+
+sudo -u postgres pgbackrest \
+  --stanza=plazorah \
+  --type=incr \
+  backup                          ----------this is used for  incremental backup
+  
+sudo -u postgres pgbackrest \
+  --stanza=plazorah \
+  info                             -------- this is used to check all bqackups done
+
+
+sudo apt update
+sudo apt install cron -y
+sudo systemctl enable cron
+sudo systemctl start cron
+sudo systemctl status cron
+sudo -u postgres crontab -e
+```
+# FULL BACKUP EVERY SUNDAY AT MIDNIGHT
+0 0 * * 0 /usr/bin/pgbackrest --stanza=plazorah --type=full backup >> /var/log/pgbackrest/backup.log 2>&1
+
+# INCREMENTAL BACKUP MONDAY TO SATURDAY AT MIDNIGHT
+0 0 * * 1-6 /usr/bin/pgbackrest --stanza=plazorah --type=incr backup >> /var/log/pgbackrest/backup.log 2>&1
+
+```
+sudo -u postgres crontab -l
+
+
+# To restore the database with the backup
+after installing postgres and pgbackrest  then run the following
+sudo -u postgres pgbackrest   --stanza=plazorah   restore
+sudo systemctl stop postgresql
+sudo systemctl start postgresql
+
 
 # Install PM2
 sudo npm install -g pm2
