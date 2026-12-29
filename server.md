@@ -227,7 +227,8 @@ sudo systemctl start nginx
 # Connect your domain to nginx
 sudo vim /etc/nginx/sites-available/plazorah
 paste this in there
-```server {
+```
+server {
     listen 80;
     server_name api.plazorah.com;
 
